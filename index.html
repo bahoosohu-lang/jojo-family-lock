@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="sd" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jojo Family Lock</title>
+<style>
+body{font-family:system-ui,Arial;background:#e8f5e9;margin:0;padding:20px;text-align:center}
+h1{color:#1b5e20}
+.card{background:#fff;border-radius:18px;padding:20px;margin:16px auto;max-width:420px;box-shadow:0 4px 16px #0002}
+button{font-size:20px;padding:14px 22px;margin:8px;border:0;border-radius:12px;color:#fff;cursor:pointer}
+.lock{background:#c62828}.unlock{background:#2e7d32}
+.status{font-size:18px;font-weight:bold}
+input{font-size:18px;padding:12px;width:90%;border-radius:10px;border:1px solid #aaa}
+</style>
+</head>
+<body>
+<h1>🔒 Jojo Family Lock</h1>
+<p>ابا امان لاءِ ڪنٽرول پينل</p>
+
+<div class="card" id="loginCard">
+  <p>پنهنجو Firebase Email ۽ پاسورڊ لکو</p>
+  <input id="email" type="email" placeholder="Email"><br><br>
+  <input id="password" type="password" placeholder="Password"><br>
+  <button class="unlock" onclick="login()">Login</button>
+  <p id="loginMsg"></p>
+</div>
+
+<div id="panel" style="display:none">
+  <div class="card">
+    <h2>ٻار 1</h2>
+    <p class="status" id="status-child1">...</p>
+    <button class="lock" onclick="setLock('child1',true)">Lock 🔒</button>
+    <button class="unlock" onclick="setLock('child1',false)">Unlock 🔓</button>
+  </div>
+  <div class="card">
+    <h2>ٻار 2</h2>
+    <p class="status" id="status-child2">...</p>
+    <button class="lock" onclick="setLock('child2',true)">Lock 🔒</button>
+    <button class="unlock" onclick="setLock('child2',false)">Unlock 🔓</button>
+  </div>
+  <button class="lock" onclick="logout()">Logout</button>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, doc, setDoc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+// ===== هتي پنهنجي Firebase جي config وجهو =====
+const firebaseConfig = {
+  apiKey: "AIzaSyDmH-voegPvr81tV-PZN8w4eVMEzOWlQ5Q",
+  authDomain: "jojo-6ef29.firebaseapp.com",
+  projectId: "jojo-6ef29",
+  storageBucket: "jojo-6ef29.firebasestorage.app",
+  messagingSenderId: "6320287225",
+  appId: "1:6320287225:web:5716f440f9bad75942e128"
+};
+// =============================================
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+window.login = async () => {
+  try{
+    await signInWithEmailAndPassword(auth, email.value.trim(), password.value);
+  }catch(e){ loginMsg.textContent = "Login نه ٿيو: " + e.message; }
+};
+window.logout = () => signOut(auth);
+
+window.setLock = async (child, locked) => {
+  await setDoc(doc(db,"children",child), {locked:locked, updatedAt:serverTimestamp()}, {merge:true});
+};
+
+onAuthStateChanged(auth, user => {
+  loginCard.style.display = user ? "none" : "block";
+  panel.style.display = user ? "block" : "none";
+  if(user){
+    ["child1","child2"].forEach(child=>{
+      onSnapshot(doc(db,"children",child), snap=>{
+        const locked = snap.exists() && snap.data().locked;
+        document.getElementById("status-"+child).textContent = locked ? "🔒 لاڪ آهي" : "🔓 کليل آهي";
+      });
+    });
+  }
+});
+</script>
+</body>
+</html>
